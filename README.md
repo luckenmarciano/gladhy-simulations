@@ -13,8 +13,11 @@ supaya berjalan di `<iframe sandbox="allow-scripts">` dengan CSP mount `/games` 
   Kuning, Hijau, APD per tugas, dan keputusan keselamatan (workbook hlm 21–25). Satu HP; mode tim menyusul.
 - `src/core/leak.js` + `src/scenarios/boom-bocor/` — skenario "Kenapa Boom Bocor?" (Modul 2.2): enam kegagalan
   oil boom dan mitigasinya (workbook hlm 54–58). Penampang boom beranimasi (SVG).
+- `src/scenarios/oprc-jsweep/` — adegan 3D "Formasi J-Sweep" (three.js, tanpa skor/engine-core): dua tug boat
+  menarik oil boom bentuk J, tumpahan minyak di kantong J, dan skimmer sikat. Model dari aset Blender OPRC
+  dibundel sebagai `assets/jsweep_web.glb` (ekspor ulang: `assets/export_web_jsweep.py`) ke dalam HTML.
 - `scripts/build.mjs` — build ke `dist/` (HTML mandiri, zip untuk unggahan trainer, `dist/core/oilspill.cjs`).
-- `scripts/sandbox-check*.mjs` (`-aerial`, `-site`, `-leak`) — uji di iframe sandbox + CSP asli (Playwright).
+- `scripts/sandbox-check*.mjs` (`-aerial`, `-site`, `-leak`, `-jsweep`) — uji di iframe sandbox + CSP asli (Playwright).
 - `test/core.test.js` — tes determinisme, rubrik, dan replay.
 
 ## Perintah
