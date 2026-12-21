@@ -8,8 +8,12 @@
  * (mesh berat di-decimate, tekstur WebP 1024). Sumbu glTF: X = arah gerak formasi,
  * Y = atas, Z = sisi kanan (lengan pendek J di Z ≈ 36 m).
  *
- * Protokol postMessage v2: build mengirim scenario_ready; karena tidak ada skor,
- * tombol Selesai hanya mengirim {type:'close'} ke induk.
+ * Dinilai dengan mode CLIENT Gladhy (tanpa engine-core dan replay server): setelah peserta
+ * membuka kelima bagian tur dan menekan Selesai, build mengirim
+ *   {type:'stage_complete', stage_key:'tour', score:100, passed:true, time_sec}
+ *   {type:'scenario_complete'}
+ * Halaman induk lalu memanggil /submit; tahap 'tour' di gameTemplates.js menentukan kelulusan.
+ * Tanpa induk (dibuka langsung) tombol terakhir mengulang tur dari awal.
  */
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -148,19 +152,26 @@ function renderStep() {
   $('stepText').textContent = s.d
   $('dots').innerHTML = STEPS.map((_, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')
   $('btnPrev').disabled = step === 0
-  $('btnNext').textContent = step === STEPS.length - 1 ? (embedded ? 'Selesai' : 'Ulangi dari awal') : 'Berikutnya'
+  $('btnNext').textContent = step === STEPS.length - 1 ? (embedded ? (sent ? 'Terkirim' : 'Selesai') : 'Ulangi dari awal') : 'Berikutnya'
+  $('btnNext').disabled = sent && step === STEPS.length - 1
   camTo(s)
 }
+let startedAt = performance.now(), sent = false
 $('btnStart').onclick = () => {
-  started = true
+  started = true; startedAt = performance.now()
   $('scrBrief').classList.add('hide'); $('dock').classList.remove('hide'); $('hint').classList.remove('hide')
   step = 0; renderStep()
 }
 $('btnPrev').onclick = () => { if (step > 0) { step--; renderStep() } }
 $('btnNext').onclick = () => {
   if (step < STEPS.length - 1) { step++; renderStep(); return }
-  if (embedded) parent.postMessage({ type: 'close', protocol: 2 }, '*')
-  else { step = 0; renderStep() }
+  if (!embedded) { step = 0; renderStep(); return }
+  if (sent) return
+  sent = true
+  $('btnNext').disabled = true; $('btnNext').textContent = 'Terkirim'
+  const time_sec = Math.round((performance.now() - startedAt) / 1000)
+  parent.postMessage({ type: 'stage_complete', stage_key: 'tour', score: 100, passed: true, time_sec }, '*')
+  parent.postMessage({ type: 'scenario_complete', protocol: 2, scenario_key: SCENARIO_KEY }, '*')
 }
 
 /* ═════════════ LOOP ═════════════ */
@@ -197,12 +208,8 @@ addEventListener('resize', () => {
 })
 
 /* ═════════════ JABAT TANGAN DENGAN GLADHY ═════════════ */
-let embedded = false
-if (window.parent !== window) {
-  addEventListener('message', (e) => {
-    if (e.source !== window.parent) return
-    const m = e.data || {}
-    if (m.type === 'init') { embedded = true; if (started) renderStep() }
-  })
+// Mode CLIENT tidak mengirim init, jadi dijalankan di dalam iframe = tertanam di Gladhy.
+const embedded = window.parent !== window
+if (embedded) {
   parent.postMessage({ type: 'scenario_ready', protocol: 2, scenario_key: SCENARIO_KEY }, '*')
 }

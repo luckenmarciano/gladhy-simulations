@@ -1,6 +1,7 @@
 // Uji "Formasi J-Sweep" di <iframe sandbox="allow-scripts"> dengan CSP mount /games asli:
 // model .glb yang dibundel harus termuat tanpa permintaan jaringan, lalu tur dijalankan sampai
-// tombol Selesai mengirim {type:'close'}. Tangkapan layar tiap bagian disimpan.
+// tombol Selesai mengirim stage_complete('tour') + scenario_complete (mode CLIENT Gladhy).
+// Tangkapan layar tiap bagian disimpan.
 //   node scripts/sandbox-check-jsweep.mjs [outDir]
 import http from 'node:http'
 import { readFileSync, mkdirSync } from 'node:fs'
@@ -26,8 +27,7 @@ window.msgs = []
 const f = document.getElementById('g')
 addEventListener('message', e => {
   if (e.source !== f.contentWindow) return
-  window.msgs.push(e.data)
-  if (e.data.type === 'scenario_ready') f.contentWindow.postMessage({type:'init', attemptId:'t1', seed:1, lang:'id'}, '*')
+  window.msgs.push(e.data)   // mode CLIENT: induk tidak mengirim init
 })
 </script>`
 
@@ -66,10 +66,13 @@ for (let i = 0; i < 5; i++) {
   await frame.locator('#btnNext').click()
 }
 await page.waitForTimeout(500)
-const msgs = await page.evaluate(() => window.msgs.map((m) => m.type))
+const all = await page.evaluate(() => window.msgs)
+const msgs = all.map((m) => m.type)
+const stage = all.find((m) => m.type === 'stage_complete')
 await browser.close(); server.close()
 
-const ok = msgs[0] === 'scenario_ready' && msgs.includes('close') && errors.length === 0 &&
+const ok = msgs.join(',') === 'scenario_ready,stage_complete,scenario_complete' &&
+  stage.stage_key === 'tour' && stage.score === 100 && errors.length === 0 &&
   requests.every((u) => u === '/' || u.startsWith('/games/') || u === '/favicon.ico')
 console.log(JSON.stringify({ ok, msgs, errors, requests }, null, 2))
 process.exit(ok ? 0 : 1)
