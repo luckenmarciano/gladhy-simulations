@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Formasi J-Sweep — Tumpahan Minyak 3D</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#04070c;
+            font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e6edf3}
+  #app{position:relative;width:100vw;height:100vh;height:100dvh}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .glass{background:rgba(8,12,18,.87);border:1px solid rgba(255,255,255,.13);
+         border-radius:14px;backdrop-filter:blur(12px)}
+  .hide{display:none !important}
+  .screen{position:absolute;inset:0;z-index:20;display:flex;align-items:center;
+          justify-content:center;padding:16px;
+          background:linear-gradient(180deg,rgba(4,7,12,.80),rgba(4,7,12,.95))}
+  .card{width:100%;max-width:530px;max-height:88vh;overflow-y:auto;padding:22px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+           color:#58a6ff;font-weight:700;margin-bottom:7px}
+  h1{font-size:19px;line-height:1.3;margin-bottom:12px;font-weight:700}
+  .lead{font-size:13.5px;line-height:1.62;color:#adbac7;margin-bottom:16px}
+  button{width:100%;min-height:46px;padding:12px;font:600 14px/1.2 inherit;
+         border:none;border-radius:10px;cursor:pointer;color:#fff;background:#1f6f43}
+  button.sec{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#c9d1d9}
+  button:disabled{background:#1a1f26;color:#4d545c;cursor:not-allowed}
+  .brow{display:flex;gap:8px;margin-top:9px}
+
+  #dock{position:absolute;left:10px;right:10px;max-width:440px;
+        bottom:calc(env(safe-area-inset-bottom) + 10px);padding:13px 14px;z-index:10}
+  #stepNo{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#58a6ff;font-weight:700;margin-bottom:5px}
+  #stepTitle{font-size:15px;font-weight:700;margin-bottom:6px}
+  #stepText{font-size:12.8px;line-height:1.58;color:#adbac7}
+  #dots{display:flex;gap:5px;margin:11px 0 2px}
+  #dots span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.14)}
+  #dots span.on{background:#58a6ff}
+  #hint{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;font-size:11px;
+        padding:6px 12px;border-radius:16px;z-index:10;color:#8b949e}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scrBrief" class="screen">
+    <div class="card glass">
+      <div class="eyebrow">OPRC · Penanggulangan di laut</div>
+      <h1>Formasi J-Sweep: dua kapal, satu boom, satu skimmer</h1>
+      <p class="lead">Dua tug boat menarik oil boom sepanjang ±117 m membentuk huruf J. Minyak tergiring masuk
+        ke kantong J, lalu skimmer sikat mengangkatnya dari permukaan. Jelajahi formasinya dari udara sampai
+        ke dalam kantong. Geser untuk memutar pandangan, cubit atau gulir untuk mendekat.</p>
+      <button id="btnStart" disabled>Memuat model 3D…</button>
+    </div>
+  </div>
+
+  <div id="hint" class="glass hide">Geser untuk memutar · cubit/gulir untuk zoom</div>
+
+  <div id="dock" class="glass hide">
+    <div id="stepNo"></div>
+    <div id="stepTitle"></div>
+    <div id="stepText"></div>
+    <div id="dots"></div>
+    <div class="brow">
+      <button id="btnPrev" class="sec">Sebelumnya</button>
+      <button id="btnNext">Berikutnya</button>
+    </div>
+  </div>
+</div>
+<!--SCRIPT-->
+</body>
+</html>

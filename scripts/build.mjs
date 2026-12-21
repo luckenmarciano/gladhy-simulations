@@ -18,6 +18,7 @@ const SCENARIOS = [
   { name: 'pengamat-udara', core: 'aerial' },
   { name: 'tata-lokasi', core: 'site' },
   { name: 'boom-bocor', core: 'leak' },
+  { name: 'oprc-jsweep', core: null },        // adegan 3D pengenalan tanpa skor; model .glb dibundel ke HTML
 ]
 
 rmSync(dist, { recursive: true, force: true })
@@ -30,6 +31,7 @@ for (const s of SCENARIOS) {
     entryPoints: [path.join(root, `src/scenarios/${s.name}/main.js`)],
     bundle: true, minify: true, format: 'iife', target: ['es2020', 'safari15'],
     write: false, legalComments: 'none', logLevel: 'warning',
+    loader: { '.glb': 'binary' },
   })
   const js = client.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
   const tpl = readFileSync(path.join(root, `src/scenarios/${s.name}/index.template.html`), 'utf8')
@@ -41,7 +43,7 @@ for (const s of SCENARIOS) {
   writeFileSync(path.join(dist, `${s.name}.zip`), zip)
 
   // 3. engine-core untuk backend
-  await build({
+  if (s.core) await build({
     entryPoints: [path.join(root, `src/core/${s.core}.js`)],
     bundle: true, format: 'cjs', platform: 'node', target: 'node18',
     outfile: path.join(dist, `core/${s.core}.cjs`), logLevel: 'warning',
