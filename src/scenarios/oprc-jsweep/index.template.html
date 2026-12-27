@@ -25,6 +25,7 @@
          border:none;border-radius:10px;cursor:pointer;color:#fff;background:#1f6f43}
   button.sec{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#c9d1d9}
   button:disabled{background:#1a1f26;color:#4d545c;cursor:not-allowed}
+  #errMsg{font-size:13px;line-height:1.55;color:#f0b072;margin-top:12px}
   .brow{display:flex;gap:8px;margin-top:9px}
 
   #dock{position:absolute;left:10px;right:10px;max-width:440px;
@@ -37,6 +38,10 @@
   #dots span.on{background:#58a6ff}
   #hint{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;font-size:11px;
         padding:6px 12px;border-radius:16px;z-index:10;color:#8b949e}
+  @media (max-height:480px) and (orientation:landscape){
+    #dock{right:auto;width:42%;max-height:calc(100% - 20px);overflow-y:auto}
+    #hint{left:auto;right:10px}
+  }
 </style>
 </head>
 <body>
@@ -49,6 +54,7 @@
         ke kantong J, lalu skimmer sikat mengangkatnya dari permukaan. Jelajahi formasinya dari udara sampai
         ke dalam kantong. Geser untuk memutar pandangan, cubit atau gulir untuk mendekat.</p>
       <button id="btnStart" disabled>Memuat model 3D…</button>
+      <p id="errMsg" class="hide" role="alert"></p>
     </div>
   </div>
 

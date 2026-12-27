@@ -18,7 +18,7 @@ const SCENARIOS = [
   { name: 'pengamat-udara', core: 'aerial' },
   { name: 'tata-lokasi', core: 'site' },
   { name: 'boom-bocor', core: 'leak' },
-  { name: 'oprc-jsweep', core: null },        // adegan 3D pengenalan tanpa skor; model .glb dibundel ke HTML
+  { name: 'oprc-jsweep', core: null },        // adegan 3D pengenalan, mode CLIENT tanpa engine-core; model .glb dibundel ke HTML
 ]
 
 rmSync(dist, { recursive: true, force: true })

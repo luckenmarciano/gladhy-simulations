@@ -1,5 +1,5 @@
 /**
- * Skenario "Formasi J-Sweep" — adegan 3D pengenalan (tanpa penilaian).
+ * Skenario "Formasi J-Sweep" — adegan 3D pengenalan (tidak menilai kompetensi, hanya mencatat tur selesai).
  * Model dari aset Blender OPRC (tug boat ×2, oil boom bentuk J, tali tarik, tumpahan minyak,
  * skimmer sikat) dibundel sebagai satu .glb di dalam HTML: tidak ada fetch atau aset eksternal,
  * sehingga tetap jalan di iframe sandbox dengan CSP mount /games (img-src blob: dipakai GLTFLoader).
@@ -28,7 +28,18 @@ const SMALL = Math.min(innerWidth, innerHeight) < 760
 const rad = (d) => (d * Math.PI) / 180
 
 /* ═════════════ RENDERER & ADEGAN ═════════════ */
-const renderer = new THREE.WebGLRenderer({ antialias: !SMALL, powerPreference: 'high-performance' })
+function gagalMulai(judul, saran) {
+  $('btnStart').textContent = judul
+  $('errMsg').textContent = saran
+  $('errMsg').classList.remove('hide')
+}
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: !SMALL, powerPreference: 'high-performance' })
+} catch (err) {
+  gagalMulai('3D tidak tersedia', 'Peramban atau perangkat ini tidak bisa menampilkan adegan 3D (WebGL). Aktifkan akselerasi perangkat keras di pengaturan peramban, atau buka pelajaran ini di peramban atau perangkat lain.')
+  throw err   // sisa skrip bergantung pada renderer
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, SMALL ? 1.5 : 2))
 renderer.setSize(innerWidth, innerHeight)
 renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -36,14 +47,14 @@ renderer.toneMappingExposure = 0.5
 $('app').prepend(renderer.domElement)
 
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.3, 6000)
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1, 6000)
 camera.position.set(5, 78, 115)
 const controls = new OrbitControls(camera, renderer.domElement)
 controls.target.set(-2, 0, 20)
 controls.enableDamping = true
 controls.dampingFactor = 0.07
 controls.minDistance = 8
-controls.maxDistance = 320
+controls.maxDistance = 420
 controls.maxPolarAngle = Math.PI * 0.48
 
 const sky = new Sky()
@@ -101,6 +112,8 @@ function onModel(gltf) {
       o.renderOrder = 2
       // pantulan langit diredam supaya inti tetap hitam kecokelatan, bukan cermin abu-abu
       o.material.transparent = true; o.material.depthWrite = false; o.material.envMapIntensity = 0.3
+      // 9 cm di atas air tidak cukup saat kamera jauh (ponsel): tanpa ini minyak kalah oleh bidang air dan hilang
+      o.material.polygonOffset = true; o.material.polygonOffsetFactor = -1; o.material.polygonOffsetUnits = -200
     })
   }
   $('btnStart').disabled = false
@@ -115,34 +128,50 @@ loader.register((parser) => {
 })
 loader.parse(
   glbBytes.buffer.slice(glbBytes.byteOffset, glbBytes.byteOffset + glbBytes.byteLength), '', onModel,
-  (err) => { $('btnStart').textContent = 'Model gagal dimuat'; console.error(err) },
+  (err) => { gagalMulai('Model gagal dimuat', 'Muat ulang halaman ini. Bila masih gagal, coba peramban atau perangkat lain.'); console.error(err) },
 )
 
 /* ═════════════ TUR ═════════════ */
+// p = posisi kamera, c = titik pandang, w = rasio lebar:tinggi bidang bebas yang dibutuhkan bagian itu.
+// Di layar yang lebih sempit dari w (ponsel tegak) kamera mundur supaya isinya tetap masuk.
 const STEPS = [
   {
-    t: 'Formasi J-Sweep dari udara', p: [5, 78, 115], c: [-2, 0, 20],
+    t: 'Formasi J-Sweep dari udara', p: [5, 78, 115], c: [-2, 0, 20], w: 1.4,
     d: 'Dua tug boat bergerak sejajar dan menarik kedua ujung oil boom. Boom melengkung membentuk huruf J dengan mulut terbuka ke arah gerak, sehingga minyak di depan formasi tergiring masuk.',
   },
   {
-    t: 'Tug boat penarik', p: [78, 16, -22], c: [45, 3, 6],
+    t: 'Tug boat penarik', p: [78, 16, -22], c: [45, 3, 6], w: 0.8,
     d: 'Setiap tug menarik satu ujung boom lewat tali tarik dari buritannya. Kecepatan tarik harus pelan, umumnya di bawah sekitar 0,7 knot relatif terhadap air, supaya minyak tidak lolos di bawah skirt boom.',
   },
   {
-    t: 'Lengan panjang dan lengan pendek', p: [12, 22, 70], c: [-15, 0, 18],
+    t: 'Lengan panjang dan lengan pendek', p: [12, 22, 70], c: [-15, 0, 18], w: 1.5,
     d: 'Lengan panjang (±47 m) menggiring minyak ke dalam. Lengan pendek (±13 m) bersama lengkung J membentuk kantong. Jarak antar-tug mengatur lebar mulut sapuan.',
   },
   {
-    t: 'Kantong J dan tumpahan', p: [-12, 30, 48], c: [-36, 0, 18],
+    t: 'Kantong J dan tumpahan', p: [-12, 30, 48], c: [-36, 0, 18], w: 1.0,
     d: 'Minyak terkumpul dan menebal di kantong J. Lapisan tebal berwarna hitam kecokelatan, sedangkan tepi yang sangat tipis memantulkan warna pelangi (sheen).',
   },
   {
-    t: 'Skimmer sikat di dasar kantong', p: [-36, 4.5, 27], c: [-45.5, 0.6, 18],
+    t: 'Skimmer sikat di dasar kantong', p: [-36, 4.5, 27], c: [-45.5, 0.6, 18], w: 0.6,
     d: 'Skimmer ditempatkan di bagian terdalam kantong, tempat minyak paling tebal. Sabuk sikatnya mengangkat minyak dari permukaan lalu pompa mengirimkannya ke tangki penampung.',
   },
 ]
 let step = 0, camAnim = null, started = false
-const camTo = (s) => { camAnim = { p: new THREE.Vector3(...s.p), t: new THREE.Vector3(...s.c) } }
+const camTo = (s) => {
+  const t = new THREE.Vector3(...s.c)
+  const mundur = Math.max(1, s.w / aturBingkai())
+  camAnim = { p: new THREE.Vector3(...s.p).sub(t).multiplyScalar(mundur).add(t), t }
+}
+// Di ponsel panel penjelasan menutup sebagian besar layar (bawah bila tegak, kiri bila mendatar):
+// geser gambar setengah ukuran panel supaya titik pandang jatuh di tengah bidang yang masih terlihat.
+// Mengembalikan rasio lebar bidang itu terhadap tinggi layar.
+function aturBingkai() {
+  const W = innerWidth, H = innerHeight, dock = $('dock').getBoundingClientRect()
+  if (dock.width > W * 0.7) { camera.setViewOffset(W, H, 0, (H - dock.top) / 2, W, H); return W / H }
+  if (H <= 480) { camera.setViewOffset(W, H, -dock.right / 2, 0, W, H); return (W - dock.right) / H }
+  camera.clearViewOffset()
+  return W / H
+}
 controls.addEventListener('start', () => { camAnim = null })
 
 function renderStep() {
@@ -152,7 +181,7 @@ function renderStep() {
   $('stepText').textContent = s.d
   $('dots').innerHTML = STEPS.map((_, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')
   $('btnPrev').disabled = step === 0
-  $('btnNext').textContent = step === STEPS.length - 1 ? (embedded ? (sent ? 'Terkirim' : 'Selesai') : 'Ulangi dari awal') : 'Berikutnya'
+  $('btnNext').textContent = step === STEPS.length - 1 ? (embedded ? (sent ? 'Mengirim hasil…' : 'Selesai') : 'Ulangi dari awal') : 'Berikutnya'
   $('btnNext').disabled = sent && step === STEPS.length - 1
   camTo(s)
 }
@@ -168,7 +197,7 @@ $('btnNext').onclick = () => {
   if (!embedded) { step = 0; renderStep(); return }
   if (sent) return
   sent = true
-  $('btnNext').disabled = true; $('btnNext').textContent = 'Terkirim'
+  $('btnNext').disabled = true; $('btnNext').textContent = 'Mengirim hasil…'   // terkirim atau tidaknya ditampilkan halaman induk
   const time_sec = Math.round((performance.now() - startedAt) / 1000)
   parent.postMessage({ type: 'stage_complete', stage_key: 'tour', score: 100, passed: true, time_sec }, '*')
   parent.postMessage({ type: 'scenario_complete', protocol: 2, scenario_key: SCENARIO_KEY }, '*')
@@ -203,8 +232,12 @@ renderer.setAnimationLoop(() => {
 })
 
 addEventListener('resize', () => {
+  const tegakSebelumnya = camera.aspect < 1
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
+  if (!started) return
+  aturBingkai()
+  if (tegakSebelumnya !== camera.aspect < 1) camTo(STEPS[step])   // ponsel diputar: bingkai ulang
 })
 
 /* ═════════════ JABAT TANGAN DENGAN GLADHY ═════════════ */
